@@ -28,6 +28,13 @@ const imageDirectory = fileURLToPath(new URL('../../uploads/diagnoses/', import.
 const imageUrl = (id: string) => `/api/v1/crop-disease/${id}/image`
 const predictionLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 8, standardHeaders: 'draft-7', legacyHeaders: false, message: { message: 'Too many image analyses. Please wait before trying again.' } })
 
+function getServiceErrorDetail(error: unknown, status: number): string | undefined {
+  if (!axios.isAxiosError(error) || error.response?.status !== status) return undefined
+  const data: unknown = error.response.data
+  if (typeof data !== 'object' || data === null || !('detail' in data)) return undefined
+  return typeof data.detail === 'string' ? data.detail : undefined
+}
+
 function toPublicDiagnosis(doc: any) {
   return { id: doc.id, imageUrl: imageUrl(doc.id), crop: doc.crop, disease: doc.disease, confidence: doc.confidence, uncertain: doc.uncertain, severity: doc.severity, symptoms: doc.symptoms, causes: doc.causes, treatment: doc.treatment, prevention: doc.prevention, modelVersion: doc.modelVersion, createdAt: doc.createdAt }
 }
@@ -56,8 +63,8 @@ cropDiseaseRouter.post('/predict', predictionLimit, upload.single('image'), asyn
       const response = await axios.post(`${env.AI_SERVICE_URL}/predict`, form, { headers: form.getHeaders(), timeout: 120_000, maxBodyLength: MAX_IMAGE_BYTES + 1024, maxContentLength: MAX_IMAGE_BYTES + 1024 })
       result = response.data
     } catch (error) {
-      if (axios.isAxiosError(error) && error.response?.status === 503) return res.status(503).json({ message: error.response.data?.detail || 'The crop model is unavailable. Try again when the AI service is ready.' })
-      if (axios.isAxiosError(error) && error.response?.status === 415) return res.status(415).json({ message: error.response.data?.detail || 'The image format is not supported.' })
+      if (axios.isAxiosError(error) && error.response?.status === 503) return res.status(503).json({ message: getServiceErrorDetail(error, 503) || 'The crop model is unavailable. Try again when the AI service is ready.' })
+      if (axios.isAxiosError(error) && error.response?.status === 415) return res.status(415).json({ message: getServiceErrorDetail(error, 415) || 'The image format is not supported.' })
       if (axios.isAxiosError(error) && error.response?.status === 413) return res.status(413).json({ message: 'Image must be 8 MB or smaller.' })
       if (axios.isAxiosError(error) && !error.response) return res.status(503).json({ message: 'The AI service is not reachable. Start the Python service and try again.' })
       throw error
