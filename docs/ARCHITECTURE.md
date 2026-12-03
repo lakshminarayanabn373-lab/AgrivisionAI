@@ -1,0 +1,11 @@
+# Architecture
+
+Phase 0 establishes three service boundaries: a React + Vite + TypeScript client, an Express + TypeScript API, and a minimal FastAPI health service. In development, Vite proxies `/api` to Express. The API connects to MongoDB before listening so account operations cannot appear successful without persistence.
+
+Phase 1 implements public informational pages, farmer registration/login, protected farmer and admin dashboards, and server-side role checks. Passwords are bcrypt hashes; JWTs are signed server-side and stored in HTTP-only, same-site cookies. Public registration always creates a farmer. Admin accounts are provisioned outside the public endpoint.
+
+Phase 2 adds a farmer-only image upload flow. Express checks upload limits and image signatures, forwards the image to FastAPI, persists the real model output and general guidance in MongoDB, and stores the image on local disk outside MongoDB. Image reads verify ownership. FastAPI validates the image, decodes it with OpenCV, converts BGR pixels to RGB, and passes the image to the checkpoint's processor for its trained resizing and normalization. It loads a pinned MobileNetV2 PlantVillage classifier from Hugging Face; if model loading fails it reports unavailable and returns 503 for predictions. It never returns a fabricated classification. The publisher reports only 16% top-one accuracy on a 25-image real-world sample, so the UI prominently labels the model experimental and asks farmers to confirm consequential decisions with a local expert. The classifier does not estimate severity.
+
+The authenticated translation utility supports English and all 22 scheduled Indian languages. Translation requests are sent server-side to Gemini, limited in length and rate, and are not stored by AgriVision. The key is optional; if it is not configured, the translator returns an explicit setup message. A persistent light/dark preference applies across the public, dashboard, and Crop Doctor screens. Dashboard charts and metrics use MongoDB records and show empty states rather than sample figures.
+
+The dashboard explicitly marks later-phase tools as upcoming. No sample crop prediction, weather, market, or sensor data is presented as live data.

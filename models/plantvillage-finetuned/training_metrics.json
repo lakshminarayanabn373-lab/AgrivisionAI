@@ -1,0 +1,11 @@
+{
+  "dataset": "mohanty/PlantVillage",
+  "dataset_revision": "main",
+  "split": "color",
+  "train_rows": 43596,
+  "test_rows": 10709,
+  "epochs_completed": 1,
+  "test_accuracy": 0.9748809412643571,
+  "base_model": "neghani/plantvillage-mobilenetv2",
+  "base_revision": "v1.0"
+}

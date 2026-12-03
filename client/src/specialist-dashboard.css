@@ -1,0 +1,20 @@
+.specialist-shell .dash-content{max-width:1160px}
+.specialist-shell .dashboard-action{display:inline-flex;align-items:center;gap:8px;padding:9px 12px;background:#245b3d;color:#fff;border-radius:7px;font-size:10px;font-weight:600}
+.specialist-shell .phase-badge{display:flex;align-items:center;gap:6px;color:#71816e;font-size:8px;letter-spacing:.65px;font-weight:700}
+.specialist-shell .phase-badge>span{width:6px;height:6px;border-radius:50%;background:#78a578}
+.specialist-cases{margin-top:13px;scroll-margin-top:20px}
+.case-list{margin-top:13px;display:grid}
+.case-row{display:flex;align-items:center;gap:11px;padding:11px 3px;border-top:1px solid #eff1ec;min-width:0}
+.case-leaf{width:32px;height:32px;display:grid;place-items:center;border-radius:8px;background:#edf3e9;color:#628463;flex:none}
+.case-main{display:grid;gap:5px;flex:1;min-width:0}
+.case-main b{font-size:10px;color:#526252;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.case-main small{display:flex;align-items:center;gap:5px;font-size:8px;color:#98a197}
+.case-status{font-size:8px;color:#628463;background:#edf4eb;border-radius:5px;padding:5px 7px;white-space:nowrap}
+.case-status.needs-review{color:#946c30;background:#f8f1e3}
+.specialist-empty{min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;color:#8a9688}
+.specialist-empty b{font-size:10px;color:#59675a}.specialist-empty p{font-size:9px;margin:0}
+.specialist-guidance{position:relative;margin-top:13px;background:#f1f5ee;scroll-margin-top:20px}
+.specialist-guidance h2{font:600 15px Manrope,sans-serif;color:#344538;margin:14px 0 5px}
+.specialist-guidance p{max-width:590px;font-size:9px;line-height:1.7;color:#7e897c;margin:0 0 10px}
+.specialist-guidance .next-link{display:inline-flex;align-items:center;gap:5px;font-size:9px;color:#527a57;font-weight:700}
+@media(max-width:720px){.specialist-shell .dash-welcome{display:block}.specialist-shell .dashboard-action{margin-top:12px}.case-row{gap:7px}.case-status{font-size:7px;padding:5px}.case-main b{font-size:9px}}

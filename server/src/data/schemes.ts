@@ -1,0 +1,4 @@
+export const defaultSchemes = [
+  { id: 'pm-kisan', name: 'PM-KISAN Samman Nidhi', category: 'Income support', summary: 'Official programme information, registration and beneficiary status are available on the Government of India portal. Eligibility and exclusions are determined by the responsible authorities.', officialUrl: 'https://pmkisan.gov.in/', verifiedAt: '2026-11-29', source: 'Department of Agriculture and Farmers Welfare, Government of India' },
+  { id: 'pmfby', name: 'Pradhan Mantri Fasal Bima Yojana', category: 'Crop insurance', summary: 'Check notified crops, insurance details, enrolment and claim services through the official crop insurance portal. Eligibility depends on the notified crop and area.', officialUrl: 'https://pmfby.gov.in/', verifiedAt: '2026-11-29', source: 'Ministry of Agriculture and Farmers Welfare, Government of India' },
+]
