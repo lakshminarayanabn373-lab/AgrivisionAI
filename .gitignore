@@ -9,4 +9,5 @@ coverage/
 __pycache__/
 .venv/
 *.py[cod]
+ai-service/uvicorn.stdout.log
 .DS_Store
