@@ -35,5 +35,9 @@ if (!parsed.success) {
   console.error('Invalid server environment configuration:', parsed.error.flatten().fieldErrors)
   throw new Error('Server environment configuration is invalid. Copy server/.env.example and set required values.')
 }
+if (parsed.data.NODE_ENV === 'production' && /^mongodb(?:\+srv)?:\/\/(?:localhost|127(?:\.\d{1,3}){3}|\[?::1\])(?::|\/|$)/i.test(parsed.data.MONGODB_URI)) {
+  console.error('Invalid server environment configuration: MONGODB_URI points to localhost. Set it to a reachable hosted MongoDB database in the deployment environment.')
+  throw new Error('MONGODB_URI must point to a hosted MongoDB database in production.')
+}
 export const env = parsed.data
 export const mandiResourceId = env.AGMARKNET_RESOURCE_ID?.trim() || env.MANDI_RESOURCE_ID?.trim() || env.DATA_GOV_MANDI_RESOURCE_ID?.trim() || '35985678-0d79-46b4-9ed6-6f13308a1d24'

@@ -30,7 +30,10 @@ or paste them into source files.
 
 ### `agrivision-api`
 
-- `MONGODB_URI`: production MongoDB connection URI.
+- `MONGODB_URI`: production MongoDB connection URI (for example, the Atlas
+  `mongodb+srv://...` URI). Never use `mongodb://localhost:27017` on Render;
+  localhost refers to the API container, not a MongoDB server. Add the Render
+  API's outbound IP addresses to the database provider's network allowlist.
 - `CLIENT_ORIGIN`: exact public URL of `agrivision-web`, including `https://`.
 - `AI_SERVICE_URL`: private address of `agrivision-ai`, including protocol and
   port, in the form `http://<private-hostname>:10000`. Get the hostname from
@@ -48,6 +51,21 @@ matched to the website's actual Render URL.
 
 This is a build-time setting: redeploy the static site after changing it.
 Likewise, redeploy the API after changing its environment settings.
+
+## Initialize Atlas collections
+
+The API's Mongoose schemas define the collections and indexes. After setting a
+valid `MONGODB_URI` for Atlas in the environment where you run the command,
+initialize them with:
+
+```powershell
+npm.cmd --workspace server run build
+npm.cmd --workspace server run db:init
+```
+
+The initializer creates collections and indexes for the registered models; it
+does not seed sample users or farm data. It must be run from a network that
+Atlas permits.
 
 ## Verify the deployment
 
