@@ -9,6 +9,7 @@ import { IotSimulation } from '../components/IotSimulation'
 import { marketErrorMessage } from '../services/marketPrices'
 import { startAssistantSpeech, stopAssistantSpeech, type AssistantPlayback } from '../services/assistantSpeech'
 import { indianStatesAndUnionTerritories } from '../services/indiaStates'
+import { defaultSchemes } from '../data/schemes'
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import '../agri-modules.css'
 
@@ -17,7 +18,7 @@ const moduleInfo: Record<AgriModule, { title: string; eyebrow: string; descripti
   assistant: { title: 'Agriculture assistant', eyebrow: 'GEMINI · ENGLISH + KANNADA', description: 'Ask practical farming questions and keep your conversation history.' },
   weather: { title: 'Weather intelligence', eyebrow: 'LIVE · OPEN-METEO', description: 'Current conditions and a seven-day forecast for a location you choose.' },
   market: { title: 'Mandi market prices', eyebrow: 'LIVE GOVERNMENT MARKET DATA', description: 'Browse source-reported wholesale prices across Indian states and mandis. Search by commodity, location, and arrival date.' },
-  schemes: { title: 'Government schemes', eyebrow: 'OFFICIAL SOURCES', description: 'Find Government of India scheme portals and confirm current eligibility there.' },
+  schemes: { title: 'Government schemes', eyebrow: 'CENTRAL + STATE PROGRAMMES', description: 'Browse central schemes and state-specific agriculture programmes. Confirm current eligibility and application dates with the official department.' },
   soil: { title: 'Soil intelligence', eyebrow: 'MANUAL SOIL INPUT', description: 'Review an indicative screening from values you enter; it is not a lab result.' },
   recommendations: { title: 'Crop recommendations', eyebrow: 'INDICATIVE BASELINE', description: 'Explore broad climate and soil rules while a validated local model is unavailable.' },
   irrigation: { title: 'Smart irrigation', eyebrow: 'ADVISORY ONLY', description: 'Combine manually entered moisture and forecast rainfall for a cautious prompt.' },
@@ -297,10 +298,24 @@ function MarketDashboard({ rows, money }: { rows: any[]; money: (value: number |
 
 function Schemes() {
   const [query, setQuery] = useState('')
-  const [items, setItems] = useState<any[]>([])
-  useEffect(() => { api.get('/schemes').then(({ data }) => setItems(data.schemes)).catch(() => setItems([])) }, [])
-  const filtered = useMemo(() => items.filter(item => `${item.name} ${item.category} ${item.summary}`.toLowerCase().includes(query.toLowerCase())), [items, query])
-  return <><div className="panel module-card inline-form"><label>Search schemes<input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search by scheme or category" /></label><Search size={18} /></div><div className="module-grid scheme-grid">{filtered.map(item => <article className="panel module-card scheme-card" key={item.id}><span className="panel-eyebrow">{item.category}</span><h2>{item.name}</h2><p>{item.summary}</p><small>Official source: {item.source} · checked {item.verifiedAt}</small><a href={item.officialUrl} target="_blank" rel="noreferrer" className="module-link">Open official portal <ArrowUpRight size={14} /></a></article>)}</div></>
+  const [level, setLevel] = useState('All')
+  const [state, setState] = useState('')
+  const [items, setItems] = useState<any[]>(defaultSchemes)
+  useEffect(() => {
+    api.get('/schemes').then(({ data }) => {
+      if (data.directoryVersion >= 2) { setItems(data.schemes); return }
+      const liveById = new Map((data.schemes || []).map((item: any) => [item.id, item]))
+      const localIds = new Set(defaultSchemes.map(item => item.id))
+      const merged = defaultSchemes.map(item => {
+        const live = liveById.get(item.id) as any
+        return live ? { ...item, ...live, level: live.level || item.level, state: live.state ?? item.state, statusNote: live.statusNote || item.statusNote } : item
+      })
+      for (const item of data.schemes || []) if (!localIds.has(item.id)) merged.push({ ...item, level: item.level || 'Central', state: item.state || '' })
+      setItems(merged)
+    }).catch(() => setItems(defaultSchemes))
+  }, [])
+  const filtered = useMemo(() => items.filter(item => (level === 'All' || item.level === level) && (!state || item.state === state) && `${item.name} ${item.category} ${item.summary} ${item.state}`.toLowerCase().includes(query.toLowerCase())), [items, query, level, state])
+  return <><div className="panel module-card filters-form"><label>Search schemes<input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search by scheme, category or state" /></label><label>Government level<select value={level} onChange={event => { setLevel(event.target.value); if (event.target.value === 'Central') setState('') }}><option>All</option><option>Central</option><option>State</option></select></label><label>State<select value={state} onChange={event => { setState(event.target.value); if (event.target.value) setLevel('State') }}><option value="">All states</option>{indianStatesAndUnionTerritories.map(value => <option key={value} value={value}>{value}</option>)}</select></label><Search size={18} /></div><div className="panel module-card"><p>Scheme names are directory examples, not a guarantee that applications are open. Some state programmes may be legacy or renamed. Confirm current status, funding, eligibility, and dates with the linked official department.</p></div><div className="module-grid scheme-grid">{filtered.map(item => <article className="panel module-card scheme-card" key={item.id}><span className="panel-eyebrow">{item.level}{item.state ? ` · ${item.state}` : ' · India'} · {item.category}</span><h2>{item.name}</h2><p>{item.summary}</p><small>Official source: {item.source}{item.verifiedAt ? ` · checked ${item.verifiedAt}` : ''}</small>{item.statusNote && <small>{item.statusNote}</small>}{item.officialUrl && <a href={item.officialUrl} target="_blank" rel="noreferrer" className="module-link">Open official portal <ArrowUpRight size={14} /></a>}</article>)}</div>{!filtered.length && <EmptyPanel title="No schemes match these filters" text="Try another state or select all government levels." />}</>
 }
 
 function Soil() {

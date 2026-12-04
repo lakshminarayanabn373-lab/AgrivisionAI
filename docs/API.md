@@ -54,7 +54,7 @@ The default upstream is the keyless `https://mandi-api.onrender.com/v1` service,
 | GET | `/market/prices?commodity=Tomato&state=Karnataka&limit=50&offset=0&sort=desc` | Fetch normalized, paginated official mandi prices |
 | GET | `/market/filters?state=Karnataka` | Return state/district/market/commodity options observed in source results |
 | GET | `/market/history?date=2026-11-30&commodity=Tomato` | Fetch records for one source arrival date |
-| GET | `/schemes?q=insurance` | Search links to official scheme portals |
+| GET | `/schemes?q=insurance&level=State&state=Telangana` | Search official scheme links; optional `level` (`Central` or `State`) and `state` filters |
 | POST | `/soil/analyze` | Run transparent, non-lab soil screening on user-entered values |
 | POST | `/crop-recommendation/predict` | Return broad, uncalibrated rule-based options, not an ML prediction |
 | POST | `/irrigation/recommend` | Return a threshold advisory; does not control a pump |

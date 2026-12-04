@@ -189,16 +189,18 @@ agricultureRouter.get('/market/filters', async (req, res) => {
 agricultureRouter.get('/schemes', async (req, res, next) => {
   try {
     const query = String(req.query.q || '').trim().toLowerCase()
+    const level = String(req.query.level || '').trim().toLowerCase()
+    const state = String(req.query.state || '').trim().toLowerCase()
     const managed = await AdminCatalogEntry.find({ type: 'scheme' }).lean()
     const managedBySlug = new Map(managed.map(entry => [entry.slug, entry]))
     const builtIns = defaultSchemes.flatMap(item => {
       const override = managedBySlug.get(item.id)
       if (override?.status === 'archived') return []
-      return [{ id: item.id, name: override?.title || item.name, category: override?.category || item.category, summary: override?.summary || item.summary, officialUrl: override?.officialUrl || item.officialUrl, verifiedAt: override?.updatedAt?.toISOString().slice(0, 10) || item.verifiedAt, source: override?.source || item.source }]
+      return [{ id: item.id, name: override?.title || item.name, level: override?.level || item.level, state: override?.state ?? item.state, category: override?.category || item.category, summary: override?.summary || item.summary, officialUrl: override?.officialUrl || item.officialUrl, verifiedAt: override?.updatedAt?.toISOString().slice(0, 10) || item.verifiedAt, source: override?.source || item.source, statusNote: item.statusNote }]
     })
-    const extraSchemes = managed.filter(entry => !defaultSchemes.some(item => item.id === entry.slug) && entry.status === 'active').map(entry => ({ id: entry.slug, name: entry.title, category: entry.category, summary: entry.summary, officialUrl: entry.officialUrl || '', verifiedAt: entry.updatedAt.toISOString().slice(0, 10), source: entry.source || 'AgriVision administrator' }))
+    const extraSchemes = managed.filter(entry => !defaultSchemes.some(item => item.id === entry.slug) && entry.status === 'active').map(entry => ({ id: entry.slug, name: entry.title, level: entry.level || 'Central', state: entry.state || '', category: entry.category, summary: entry.summary, officialUrl: entry.officialUrl || '', verifiedAt: entry.updatedAt.toISOString().slice(0, 10), source: entry.source || 'AgriVision administrator', statusNote: undefined }))
     const allSchemes = [...builtIns, ...extraSchemes]
-    return res.json({ schemes: allSchemes.filter(item => !query || `${item.name} ${item.category} ${item.summary}`.toLowerCase().includes(query)) })
+    return res.json({ directoryVersion: 2, schemes: allSchemes.filter(item => (!query || `${item.name} ${item.category} ${item.summary} ${item.state}`.toLowerCase().includes(query)) && (!level || item.level.toLowerCase() === level) && (!state || item.state.toLowerCase() === state)) })
   } catch (error) { return next(error) }
 })
 agricultureRouter.get('/schemes/:id', async (req, res, next) => {
@@ -206,7 +208,7 @@ agricultureRouter.get('/schemes/:id', async (req, res, next) => {
     const saved = await AdminCatalogEntry.findOne({ type: 'scheme', slug: req.params.id }).lean()
     if (saved?.status === 'archived') return res.status(404).json({ message: 'Scheme entry not found.' })
     const base = defaultSchemes.find(scheme => scheme.id === req.params.id)
-    const item = saved ? { id: saved.slug, name: saved.title, category: saved.category, summary: saved.summary, officialUrl: saved.officialUrl || '', source: saved.source || '', verifiedAt: saved.updatedAt.toISOString().slice(0, 10) } : base
+    const item = saved ? { id: saved.slug, name: saved.title, level: saved.level || base?.level || 'Central', state: saved.state ?? base?.state ?? '', category: saved.category, summary: saved.summary, officialUrl: saved.officialUrl || '', source: saved.source || '', verifiedAt: saved.updatedAt.toISOString().slice(0, 10), statusNote: base?.statusNote } : base
     if (!item) return res.status(404).json({ message: 'Scheme entry not found.' })
     return res.json({ scheme: item })
   } catch (error) { return next(error) }

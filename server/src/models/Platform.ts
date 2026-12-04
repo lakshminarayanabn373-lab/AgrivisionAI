@@ -31,6 +31,8 @@ export const Notification = mongoose.model('Notification', notificationSchema)
 
 const adminCatalogSchema = new mongoose.Schema({
   type: { type: String, enum: ['scheme', 'crop'], required: true, index: true },
+  level: { type: String, enum: ['Central', 'State'], default: 'Central' },
+  state: { type: String, trim: true, maxlength: 80, default: '' },
   slug: { type: String, required: true, trim: true, lowercase: true, maxlength: 120 },
   title: { type: String, required: true, trim: true, maxlength: 120 },
   category: { type: String, required: true, trim: true, maxlength: 80 },

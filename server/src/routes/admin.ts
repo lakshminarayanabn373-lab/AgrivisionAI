@@ -64,6 +64,8 @@ adminRouter.get('/reports', async (_req, res, next) => {
 const catalogTypeSchema = z.enum(['scheme', 'crop'])
 const catalogInputSchema = z.object({
   type: catalogTypeSchema,
+  level: z.enum(['Central', 'State']).optional(),
+  state: z.string().trim().max(80).optional(),
   title: z.string().trim().min(2).max(120),
   category: z.string().trim().min(2).max(80),
   summary: z.string().trim().min(5).max(2000),
@@ -72,6 +74,8 @@ const catalogInputSchema = z.object({
   slug: z.string().trim().min(2).max(120).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).optional(),
 }).strict()
 const catalogPatchSchema = z.object({
+  level: z.enum(['Central', 'State']).optional(),
+  state: z.string().trim().max(80).optional(),
   title: z.string().trim().min(2).max(120).optional(),
   category: z.string().trim().min(2).max(80).optional(),
   summary: z.string().trim().min(5).max(2000).optional(),
@@ -98,9 +102,9 @@ adminRouter.get('/catalog', async (req, res, next) => {
     const bySlug = new Map(entries.map(item => [item.slug, item]))
     const builtIns = type.data === 'scheme' ? defaultSchemes.map(item => {
       const saved = bySlug.get(item.id)
-      return { id: item.id, type: 'scheme', title: saved?.title || item.name, category: saved?.category || item.category, summary: saved?.summary || item.summary, officialUrl: saved?.officialUrl || item.officialUrl, source: saved?.source || item.source, status: saved?.status || 'active', builtIn: true, updatedAt: saved?.updatedAt || null }
+      return { id: item.id, type: 'scheme', level: item.level, state: item.state, title: saved?.title || item.name, category: saved?.category || item.category, summary: saved?.summary || item.summary, officialUrl: saved?.officialUrl || item.officialUrl, source: saved?.source || item.source, status: saved?.status || 'active', builtIn: true, updatedAt: saved?.updatedAt || null }
     }) : []
-    const custom = entries.filter(item => type.data === 'crop' || !defaultSchemes.some(base => base.id === item.slug)).map(item => ({ id: item.slug, type: item.type, title: item.title, category: item.category, summary: item.summary, officialUrl: item.officialUrl || '', source: item.source || '', status: item.status, builtIn: false, updatedAt: item.updatedAt }))
+    const custom = entries.filter(item => type.data === 'crop' || !defaultSchemes.some(base => base.id === item.slug)).map(item => ({ id: item.slug, type: item.type, level: item.level || 'Central', state: item.state || '', title: item.title, category: item.category, summary: item.summary, officialUrl: item.officialUrl || '', source: item.source || '', status: item.status, builtIn: false, updatedAt: item.updatedAt }))
     return res.json({ entries: [...builtIns, ...custom] })
   } catch (error) { return next(error) }
 })
@@ -128,7 +132,7 @@ adminRouter.patch('/catalog/:type/:slug', async (req: AuthRequest, res, next) =>
     const saved = await AdminCatalogEntry.findOne({ type: type.data, slug })
     const base = type.data === 'scheme' ? defaultSchemes.find(item => item.id === slug) : undefined
     if (!saved && !base) return res.status(404).json({ message: 'Catalog entry not found.' })
-    const initial = saved ? {} : { type: type.data, slug, title: base!.name, category: base!.category, summary: base!.summary, officialUrl: base!.officialUrl, source: base!.source, createdBy: req.authUser!.id }
+    const initial = saved ? {} : { type: type.data, slug, title: base!.name, level: base!.level, state: base!.state, category: base!.category, summary: base!.summary, officialUrl: base!.officialUrl, source: base!.source, createdBy: req.authUser!.id }
     const entry = await AdminCatalogEntry.findOneAndUpdate({ type: type.data, slug }, { $set: { ...parsed.data, updatedBy: req.authUser!.id }, $setOnInsert: initial }, { upsert: true, new: true, runValidators: true })
     await writeAdminAudit(req.authUser!.id, parsed.data.status === 'archived' ? 'catalog.archived' : 'catalog.updated', type.data, slug, { changedFields: Object.keys(parsed.data) })
     return res.json({ entry })
